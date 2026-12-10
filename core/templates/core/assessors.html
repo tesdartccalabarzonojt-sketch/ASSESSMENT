@@ -1,0 +1,46 @@
+{% extends 'core/base.html' %}
+{% block title %}Assessors{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Assessment Center</p>
+    <h1>Assessors</h1>
+    <p class="subtitle page-lead">Manage accredited assessors and their qualifications.</p>
+  </div>
+  <div class="page-actions">
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><p class="eyebrow">Master List</p><h2>Assessor List</h2></div>
+    <p class="results-meta">Showing <strong>{{ items|length }}</strong></p>
+  </div>
+  <form method="get" class="table-toolbar filters-form">
+    <div class="search-field">
+      <span class="search-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
+      <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search assessor name or accreditation no...">
+    </div>
+    <button class="btn btn-primary btn-sm" type="submit">Search</button>
+    <a class="btn btn-ghost btn-sm" href="{% url 'assessors' %}">Clear</a>
+  </form>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Name</th><th>Accreditation No.</th><th>Contact</th><th>Qualifications</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td><span class="cell-primary">{{ item.full_name }}</span><span class="cell-secondary">{{ item.email|default:"" }}</span></td>
+          <td>{{ item.accreditation_no|default:"—" }}</td>
+          <td>{{ item.contact_number|default:"—" }}</td>
+          <td>{% for q in item.qualifications.all %}<span class="tag">{{ q.name }}</span>{% empty %}<span class="muted">—</span>{% endfor %}</td>
+          <td><span class="badge {% if item.active %}badge-completed{% else %}badge-cancelled{% endif %}">{% if item.active %}Active{% else %}Inactive{% endif %}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="empty-cell">No assessors found. Import data to display assessors.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

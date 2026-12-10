@@ -1,0 +1,106 @@
+{% extends 'core/base.html' %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Assessment Center</p>
+    <h1>Assessment Reports</h1>
+    <p class="subtitle page-lead">Summary of assessment results by status and qualification.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{% url 'export_records_csv' %}?{{ request.GET.urlencode }}">Export CSV</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print Report</button>
+  </div>
+</header>
+
+<section class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Total Records</span></div><div class="kpi-value">{{ total }}</div><div class="kpi-meta"><span class="meta-neutral">Filtered result</span></div></div>
+  <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Competent</span></div><div class="kpi-value">{{ competent }}</div><div class="kpi-meta"><span class="meta-up">Passed assessment</span></div></div>
+  <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Not Yet Competent</span></div><div class="kpi-value">{{ nyc }}</div><div class="kpi-meta"><span class="meta-neutral">For reassessment</span></div></div>
+  <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">For Compliance</span></div><div class="kpi-value">{{ for_compliance }}</div><div class="kpi-meta"><span class="meta-neutral">Needs follow-up</span></div></div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><p class="eyebrow">Filter</p><h2>Report Filters</h2></div>
+  </div>
+  <form method="get" class="table-toolbar filters-form">
+    <div class="search-field">
+      <span class="search-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
+      <input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="Search applicant, qualification, assessor...">
+    </div>
+    <select class="select-control" name="qualification">
+      <option value="">All qualifications</option>
+      {% for ql in qualifications %}<option value="{{ ql.id }}" {% if filters.qualification == ql.id|stringformat:'s' %}selected{% endif %}>{{ ql.name }}</option>{% endfor %}
+    </select>
+    <select class="select-control" name="status">
+      <option value="">All statuses</option>
+      {% for val,label in status_choices %}<option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <input class="form-control date-input" type="date" name="date_from" value="{{ filters.date_from }}">
+    <input class="form-control date-input" type="date" name="date_to" value="{{ filters.date_to }}">
+    <button class="btn btn-primary btn-sm" type="submit">Apply</button>
+    <a class="btn btn-ghost btn-sm" href="{% url 'reports' %}">Clear</a>
+  </form>
+</section>
+
+<div class="content-grid" style="margin-top:22px;">
+  <section class="panel panel-wide">
+    <div class="panel-head">
+      <div><p class="eyebrow">By Qualification</p><h2>Qualification Summary</h2></div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Qualification</th><th>Total</th><th>Competent</th><th>NYC</th><th>For Compliance</th></tr></thead>
+        <tbody>
+          {% for row in by_qualification %}
+          <tr>
+            <td>{{ row.qualification__name }}</td>
+            <td>{{ row.total }}</td>
+            <td>{{ row.competent }}</td>
+            <td>{{ row.nyc }}</td>
+            <td>{{ row.compliance }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="empty-cell">No data for the selected filters.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><p class="eyebrow">Status</p><h2>Overall Status</h2></div></div>
+    <div class="summary-list">
+      <div class="summary-row"><span>Scheduled</span><strong>{{ scheduled }}</strong></div>
+      <div class="summary-row"><span>Ongoing</span><strong>{{ ongoing }}</strong></div>
+      <div class="summary-row"><span>Competent</span><strong>{{ competent }}</strong></div>
+      <div class="summary-row"><span>Not Yet Competent</span><strong>{{ nyc }}</strong></div>
+      <div class="summary-row"><span>For Compliance</span><strong>{{ for_compliance }}</strong></div>
+      <div class="summary-row"><span>Cancelled / No Show</span><strong>{{ cancelled }}</strong></div>
+    </div>
+  </section>
+</div>
+
+<section class="panel" style="margin-top:22px;">
+  <div class="panel-head"><div><p class="eyebrow">Detail</p><h2>Assessment Records</h2></div><p class="results-meta">Showing <strong>{{ records|length }}</strong></p></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Applicant</th><th>Qualification</th><th>Date</th><th>Assessor</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td><span class="cell-primary">{{ r.applicant.full_name }}</span><span class="cell-secondary">{{ r.applicant.reference_no }}</span></td>
+          <td>{{ r.qualification.name }}</td>
+          <td>{{ r.schedule.assessment_date|date:"M d, Y"|default:"—" }}</td>
+          <td>{{ r.schedule.assessor.full_name|default:"—" }}</td>
+          <td><span class="badge badge-{{ r.status|slugify }}">{{ r.get_status_display }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="empty-cell">No records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

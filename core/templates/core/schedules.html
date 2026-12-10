@@ -1,0 +1,59 @@
+{% extends 'core/base.html' %}
+{% block title %}Schedules{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Assessment Center</p>
+    <h1>Assessment Schedules</h1>
+    <p class="subtitle page-lead">Create sessions, assign applicants, and manage assessment conduct.</p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{% url 'records_import' %}" enctype="multipart/form-data" class="inline-import">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'schedules' %}">
+      <label class="btn btn-primary file-btn">Import Excel/CSV
+        <input type="file" name="file" accept=".xlsx,.xls,.csv" onchange="this.form.submit()" hidden>
+      </label>
+    </form>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><p class="eyebrow">Sessions</p><h2>Schedule List</h2></div>
+    <p class="results-meta">Showing <strong>{{ schedules|length }}</strong> schedule(s)</p>
+  </div>
+  <form method="get" class="table-toolbar filters-form">
+    <div class="search-field">
+      <span class="search-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
+      <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search qualification, assessor, venue...">
+    </div>
+    <select class="select-control" name="status">
+      <option value="">All statuses</option>
+      {% for val,label in status_choices %}<option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+    <a class="btn btn-ghost btn-sm" href="{% url 'schedules' %}">Clear</a>
+  </form>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date / Time</th><th>Qualification</th><th>Assessor</th><th>Venue</th><th>Capacity</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for s in schedules %}
+        <tr>
+          <td><span class="cell-primary">{{ s.assessment_date|date:"M d, Y" }}</span><span class="cell-secondary">{{ s.start_time|time:"g:i A"|default:"TBA" }}{% if s.end_time %} - {{ s.end_time|time:"g:i A" }}{% endif %}</span></td>
+          <td>{{ s.qualification.name }}</td>
+          <td>{{ s.assessor.full_name }}</td>
+          <td>{{ s.venue|default:"—" }}</td>
+          <td>{{ s.slots_used }}/{{ s.capacity }} <span class="muted">({{ s.slots_left }} left)</span></td>
+          <td><span class="badge badge-{{ s.status|slugify }}">{{ s.get_status_display }}</span></td>
+          <td class="actions-cell"><a class="btn btn-ghost btn-xs" href="{% url 'schedule_detail' s.id %}">Open roster</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty-cell">No schedules found. Import data to display schedules.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

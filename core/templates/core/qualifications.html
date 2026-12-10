@@ -1,0 +1,50 @@
+{% extends 'core/base.html' %}
+{% block title %}Qualifications{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Master list</p>
+    <h1>Qualifications</h1>
+    <p class="subtitle page-lead">Import your Excel list here. Duplicates are skipped automatically, and the list keeps its numbering in order.</p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{% url 'qualifications_import' %}" enctype="multipart/form-data" class="inline-import">
+      {% csrf_token %}
+      <label class="btn btn-primary file-btn">Import Excel/CSV
+        <input type="file" name="file" accept=".xlsx,.xls,.csv" onchange="this.form.submit()" hidden>
+      </label>
+    </form>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><p class="eyebrow">Imported data</p><h2>Qualification list</h2></div>
+    <p class="results-meta">Showing <strong>{{ items|length }}</strong></p>
+  </div>
+  <form method="get" class="table-toolbar filters-form">
+    <div class="search-field">
+      <span class="search-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
+      <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search qualification...">
+    </div>
+    <button class="btn btn-primary btn-sm" type="submit">Search</button>
+    <a class="btn btn-ghost btn-sm" href="{% url 'qualifications' %}">Clear</a>
+  </form>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>No.</th><th>Qualification</th></tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td><span class="cell-primary">{{ item.name }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2" class="empty-cell">No qualifications yet. Import an Excel file with <strong>No</strong> and <strong>Qualification</strong> columns to get started.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="table-footnote">Tip: use an Excel file with <strong>No</strong> and <strong>Qualification</strong> columns. If a qualification is already in the list, it won’t be imported again.</p>
+</section>
+{% endblock %}

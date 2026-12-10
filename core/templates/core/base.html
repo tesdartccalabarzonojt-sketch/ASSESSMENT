@@ -1,0 +1,57 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Assessment System{% endblock %} | TESDA RTC - CALABARZON</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <div class="nav-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="{% static 'core/TESDA-Logo.png' %}" alt="" class="brand-logo">
+        </div>
+        <div class="brand-text nav-title">
+          <span class="brand-name nav-title-main">Assessment Center</span>
+          <span class="brand-sub nav-title-sub">TESDA RTC - CALABARZON</span>
+        </div>
+      </div>
+
+      <div class="nav-links">
+        <a class="nav-link {% if page == 'dashboard' %}active is-active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
+        <a class="nav-link {% if page == 'schedules' %}active is-active{% endif %}" href="{% url 'schedules' %}">Schedules</a>
+        <a class="nav-link {% if page == 'applicants' %}active is-active{% endif %}" href="{% url 'applicants' %}">Applicants</a>
+        <a class="nav-link {% if page == 'qualifications' %}active is-active{% endif %}" href="{% url 'qualifications' %}">Qualifications</a>
+        <a class="nav-link {% if page == 'assessors' %}active is-active{% endif %}" href="{% url 'assessors' %}">Assessors</a>
+        <a class="nav-link {% if page == 'reports' %}active is-active{% endif %}" href="{% url 'reports' %}">Reports</a>
+      </div>
+
+      <div class="nav-user">
+        <div class="user-meta nav-user-meta">
+          <span class="user-name nav-user-name">Assessment Office</span>
+          <span class="user-role nav-user-role">View / Import</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page {% block page_class %}{% endblock %}">
+    {% if messages %}
+    <div class="messages">
+      {% for message in messages %}
+      <div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{% static 'core/app.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+{% extends 'core/base.html' %}
+{% block title %}Applicants{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Assessment Center</p>
+    <h1>Applicants &amp; Assessment Records</h1>
+    <p class="subtitle page-lead">Register applicants, assign schedules, and record competency results.</p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{% url 'records_import' %}" enctype="multipart/form-data" class="inline-import">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'applicants' %}">
+      <label class="btn btn-primary file-btn">Import Excel/CSV
+        <input type="file" name="file" accept=".xlsx,.xls,.csv" onchange="this.form.submit()" hidden>
+      </label>
+    </form>
+    <button type="button" class="btn btn-ghost" onclick="window.print()">Print</button>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><p class="eyebrow">Directory</p><h2>Assessment Records</h2></div>
+    <p class="results-meta">Showing <strong>{{ records|length }}</strong> record(s)</p>
+  </div>
+
+  <form method="get" class="table-toolbar filters-form">
+    <div class="search-field">
+      <span class="search-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></span>
+      <input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="Search name, reference no., qualification, assessor...">
+    </div>
+    <select class="select-control" name="status">
+      <option value="">All statuses</option>
+      {% for val,label in status_choices %}
+      <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select class="select-control" name="qualification">
+      <option value="">All qualifications</option>
+      {% for ql in qualifications %}
+      <option value="{{ ql.id }}" {% if filters.qualification == ql.id|stringformat:'s' %}selected{% endif %}>{{ ql.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+    <a class="btn btn-ghost btn-sm" href="{% url 'applicants' %}">Clear</a>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Applicant</th>
+          <th>Qualification</th>
+          <th>Schedule</th>
+          <th>Assessor</th>
+          <th>Status / Result</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td>
+            <span class="cell-primary">{{ r.applicant.full_name }}</span>
+            <span class="cell-secondary">{{ r.applicant.reference_no }} · {{ r.get_application_type_display }}</span>
+          </td>
+          <td>{{ r.qualification.name }}</td>
+          <td>
+            {% if r.schedule %}
+              <span class="cell-primary">{{ r.schedule.assessment_date|date:"M d, Y" }}</span>
+              <span class="cell-secondary">{{ r.schedule.start_time|time:"g:i A"|default:"" }} {% if r.schedule.venue %}· {{ r.schedule.venue }}{% endif %}</span>
+            {% else %}
+              <span class="muted">Unscheduled</span>
+            {% endif %}
+          </td>
+          <td>{{ r.schedule.assessor.full_name|default:"—" }}</td>
+          <td><span class="badge badge-{{ r.status|slugify }}">{{ r.get_status_display }}</span></td>
+          <td class="actions-cell">{% if r.schedule %}<a class="btn btn-ghost btn-xs" href="{% url 'schedule_detail' r.schedule.id %}">View schedule</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-cell">No records found. Import an Excel/CSV file to add data.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="table-footnote">Import accepts your Excel file with <strong>No, Qualification</strong> columns (imports qualifications) or assessment records with Applicant/Reference/Qualification/Schedule/Assessor/Status columns.</p>
+</section>
+{% endblock %}

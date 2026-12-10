@@ -1,0 +1,121 @@
+{% extends 'core/base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">TESDA RTC–CALABARZON</p>
+    <h1>Assessment Dashboard</h1>
+    <p class="subtitle page-lead">A quick look at applicants, schedules, and assessment results.</p>
+  </div>
+  <div class="page-actions"></div>
+</header>
+
+<section class="kpi-grid">
+  <a class="kpi-card" href="{% url 'applicants' %}">
+    <div class="kpi-top"><span class="kpi-label">Total Applicants</span><span class="kpi-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg></span></div>
+    <div class="kpi-value">{{ total_applicants }}</div>
+    <div class="kpi-meta"><span class="meta-neutral">People registered so far</span></div>
+  </a>
+  <a class="kpi-card" href="{% url 'applicants' %}?status=scheduled">
+    <div class="kpi-top"><span class="kpi-label">Scheduled</span><span class="kpi-icon icon-blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span></div>
+    <div class="kpi-value">{{ scheduled }}</div>
+    <div class="kpi-meta"><span class="meta-neutral">Ready for their assessment</span></div>
+  </a>
+  <a class="kpi-card" href="{% url 'applicants' %}?status=ongoing">
+    <div class="kpi-top"><span class="kpi-label">Ongoing</span><span class="kpi-icon icon-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span></div>
+    <div class="kpi-value">{{ ongoing }}</div>
+    <div class="kpi-meta"><span class="meta-neutral">Being assessed right now</span></div>
+  </a>
+  <a class="kpi-card" href="{% url 'reports' %}">
+    <div class="kpi-top"><span class="kpi-label">Competent</span><span class="kpi-icon icon-green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></span></div>
+    <div class="kpi-value">{{ competent }}</div>
+    <div class="kpi-meta"><span class="meta-up">NYC: {{ nyc }}</span><span class="meta-neutral"> / For compliance: {{ for_compliance }}</span></div>
+  </a>
+</section>
+
+<div class="content-grid">
+  <section class="panel panel-wide">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Records</p>
+        <h2>Recent assessment records</h2>
+      </div>
+      <div class="panel-head-actions">
+        <p class="results-meta">Showing <strong>{{ recent|length }}</strong> latest</p>
+        <a class="btn btn-ghost btn-sm" href="{% url 'applicants' %}">View all</a>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Applicant</th>
+            <th>Qualification</th>
+            <th>Schedule</th>
+            <th>Assessor</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent %}
+          <tr>
+            <td><span class="cell-primary">{{ r.applicant.full_name }}</span><span class="cell-secondary">{{ r.applicant.reference_no }}</span></td>
+            <td>{{ r.qualification.name }}</td>
+            <td>{% if r.schedule %}<span class="cell-primary">{{ r.schedule.assessment_date|date:"M d, Y" }}</span><span class="cell-secondary">{{ r.schedule.start_time|time:"g:i A"|default:"" }}</span>{% else %}<span class="muted">Unscheduled</span>{% endif %}</td>
+            <td>{{ r.schedule.assessor.full_name|default:"—" }}</td>
+            <td><span class="badge badge-{{ r.status|slugify }}">{{ r.get_status_display }}</span></td>
+            <td>{% if r.schedule %}<a class="btn btn-ghost btn-xs" href="{% url 'schedule_detail' r.schedule.id %}">Open</a>{% else %}<a class="btn btn-ghost btn-xs" href="{% url 'applicants' %}?q={{ r.applicant.reference_no }}">View</a>{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="empty-cell">No records to show yet. When you import an Excel or CSV file, the records will appear here.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="side-stack">
+    <section class="panel">
+      <div class="panel-head">
+        <div><p class="eyebrow">Overview</p><h2>Status breakdown</h2></div>
+      </div>
+      <div class="status-list">
+        {% for item in status_breakdown %}
+        <a class="status-row status-link" href="{% url 'applicants' %}?status={{ item.status }}">
+          <div class="status-row-top"><span class="status-label">{{ item.label }}</span><span class="status-count">{{ item.count }}</span></div>
+          <div class="bar-track"><div class="bar-fill {{ item.class }}" style="width: {{ item.pct }}%;"></div></div>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="panel" style="margin-top:22px;">
+  <div class="panel-head">
+    <div><p class="eyebrow">Schedules</p><h2>Upcoming assessment sessions</h2></div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'schedules' %}">Manage schedules</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Qualification</th><th>Assessor</th><th>Venue</th><th>Slots</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for s in upcoming %}
+        <tr>
+          <td><span class="cell-primary">{{ s.assessment_date|date:"M d, Y" }}</span><span class="cell-secondary">{{ s.start_time|time:"g:i A"|default:"" }}{% if s.end_time %} - {{ s.end_time|time:"g:i A" }}{% endif %}</span></td>
+          <td>{{ s.qualification.name }}</td>
+          <td>{{ s.assessor.full_name }}</td>
+          <td>{{ s.venue|default:"—" }}</td>
+          <td>{{ s.slots_used }}/{{ s.capacity }} <span class="muted">({{ s.slots_left }} left)</span></td>
+          <td><span class="badge badge-{{ s.status|slugify }}">{{ s.get_status_display }}</span></td>
+          <td><a class="btn btn-ghost btn-xs" href="{% url 'schedule_detail' s.id %}">Open</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty-cell">No upcoming sessions yet. Imported schedules will show up here.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

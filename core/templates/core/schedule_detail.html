@@ -1,0 +1,52 @@
+{% extends 'core/base.html' %}
+{% block title %}Schedule Details{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Assessment Session</p>
+    <h1>{{ schedule.qualification.name }}</h1>
+    <p class="subtitle page-lead">{{ schedule.assessment_date|date:"F d, Y" }} · {{ schedule.start_time|time:"g:i A"|default:"TBA" }}{% if schedule.end_time %} - {{ schedule.end_time|time:"g:i A" }}{% endif %} · {{ schedule.assessor.full_name }}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{% url 'schedules' %}">Back</a>
+  </div>
+</header>
+
+<section class="kpi-grid kpi-grid-4" style="margin-bottom:18px;">
+  <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Venue</span></div><div class="kpi-value kpi-value-sm">{{ schedule.venue|default:"—" }}</div><div class="kpi-meta"><span class="meta-neutral">Assessment venue/room</span></div></div>
+  <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Status</span></div><div class="kpi-value kpi-value-sm"><span class="badge badge-{{ schedule.status|slugify }}">{{ schedule.get_status_display }}</span></div><div class="kpi-meta"><span class="meta-neutral">Session status</span></div></div>
+  <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Capacity</span></div><div class="kpi-value">{{ schedule.slots_used }}/{{ schedule.capacity }}</div><div class="kpi-meta"><span class="meta-neutral">{{ schedule.slots_left }} slot(s) left</span></div></div>
+  <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Assessor</span></div><div class="kpi-value kpi-value-sm">{{ schedule.assessor.full_name }}</div><div class="kpi-meta"><span class="meta-neutral">{{ schedule.assessor.accreditation_no|default:"No accreditation no." }}</span></div></div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div><p class="eyebrow">Roster</p><h2>Assigned Applicants</h2></div>
+    <p class="results-meta">Showing <strong>{{ records|length }}</strong> assigned</p>
+  </div>
+
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Applicant</th><th>Application Type</th><th>Attendance</th><th>Result / Status</th><th>Remarks / Certificate</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td><span class="cell-primary">{{ r.applicant.full_name }}</span><span class="cell-secondary">{{ r.applicant.reference_no }}</span></td>
+          <td>{{ r.get_application_type_display }}</td>
+          <td>{{ r.get_attendance_display }}</td>
+          <td><span class="badge badge-{{ r.status|slugify }}">{{ r.get_status_display }}</span></td>
+          <td>
+            <span class="cell-primary">{{ r.remarks|default:"—" }}</span>
+            {% if r.certificate_no %}<span class="cell-secondary">Cert: {{ r.certificate_no }}</span>{% endif %}
+          </td>
+          <td><span class="muted">View only</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-cell">No applicants assigned to this session.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
