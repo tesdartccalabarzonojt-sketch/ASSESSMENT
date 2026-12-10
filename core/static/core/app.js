@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!toggle) return;
     const light = root.classList.contains('theme-light');
     toggle.setAttribute('aria-pressed', light ? 'true' : 'false');
-    toggle.querySelector('.theme-toggle-label').textContent = light ? 'Light' : 'Dim';
+    toggle.querySelector('.theme-toggle-label').textContent = light ? 'Light mode' : 'Dim mode';
   }
   syncToggle();
   if (toggle) {
@@ -32,12 +32,11 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // Animate KPI numbers
-  const counters = document.querySelectorAll('.kpi-value');
-  counters.forEach(function (el) {
+  document.querySelectorAll('.kpi-value').forEach(function (el) {
     const raw = (el.textContent || '').trim().replace(/,/g, '');
     const target = Number(raw);
     if (!Number.isFinite(target) || target < 0 || raw === '') return;
-    const duration = 700;
+    const duration = 800;
     const start = performance.now();
     el.textContent = '0';
     function tick(now) {
@@ -48,6 +47,15 @@ document.addEventListener('DOMContentLoaded', function () {
       else el.textContent = target.toLocaleString();
     }
     requestAnimationFrame(tick);
+  });
+
+  // Animate status bars
+  document.querySelectorAll('.bar-fill').forEach(function (bar) {
+    const target = bar.style.width || '0%';
+    bar.style.width = '0%';
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { bar.style.width = target; });
+    });
   });
 
   // Make table rows with links clickable
@@ -88,7 +96,6 @@ document.addEventListener('DOMContentLoaded', function () {
         row.style.display = match ? '' : 'none';
         if (match) shown++;
       });
-      // no-results row
       let noRow = table.querySelector('.no-results-row');
       if (q && shown === 0) {
         if (!noRow) {
@@ -109,9 +116,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       if (meta) meta.textContent = String(q ? shown : originalCount);
     }
-
     input.addEventListener('input', apply);
-    // keep server-side submit on Enter/button; input gives instant filter
   });
 
   // Sortable columns
@@ -145,20 +150,28 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  // Row hover focus for accessibility
-  document.querySelectorAll('.kpi-card').forEach(function (card) {
-    card.addEventListener('mousemove', function (e) {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
-      card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+  // Flashlight hover glow (all interactive surfaces)
+  const glowSelector = '.kpi-card, .panel, .status-row, .nav-link, .btn, .theme-toggle, .brand-mark, .data-table tbody tr.row-clickable, .table-wrap, .page-header, .empty-cell';
+  document.querySelectorAll(glowSelector).forEach(function (el) {
+    el.classList.add('glow-target');
+    el.addEventListener('mousemove', function (e) {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+      el.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+    });
+    el.addEventListener('mouseleave', function () {
+      el.style.removeProperty('--mx');
+      el.style.removeProperty('--my');
     });
   });
-});
 
-// existing inline details close
-document.addEventListener('click', function (e) {
-  const details = e.target.closest('details.inline-details');
-  document.querySelectorAll('details.inline-details[open]').forEach(function (d) {
-    if (d !== details && !d.contains(e.target)) d.removeAttribute('open');
+  // Page-wide flashlight (everywhere cursor goes)
+  document.addEventListener('pointermove', function (e) {
+    document.body.style.setProperty('--px', e.clientX + 'px');
+    document.body.style.setProperty('--py', e.clientY + 'px');
+    document.body.classList.add('cursor-glow-on');
+  });
+  document.addEventListener('pointerleave', function () {
+    document.body.classList.remove('cursor-glow-on');
   });
 });
