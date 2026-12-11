@@ -41,6 +41,10 @@
   --ongoing-bg: #efe8d2;
   --ongoing-border: #e0d2a6;
 
+  --compliance: #c2410c;
+  --compliance-bg: #f3e4da;
+  --compliance-border: #e6cbbb;
+
   --completed: #15803d;
   --completed-bg: #e0ece5;
   --completed-border: #bfd6c8;
@@ -738,9 +742,9 @@ textarea.form-control {
 }
 .badge-for_compliance,
 .badge-for-compliance {
-  color: var(--ongoing);
-  background: var(--ongoing-bg);
-  border-color: var(--ongoing-border);
+  color: var(--compliance);
+  background: var(--compliance-bg);
+  border-color: var(--compliance-border);
 }
 
 /* Green — successful / active */
@@ -825,10 +829,17 @@ textarea.form-control {
 
 .bar-track {
   width: 100%;
-  height: 8px;
-  background: #e9eff7;
+  height: 16px;
+  background-color: #c8d2de;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(20, 33, 59, 0.06) 0 6px,
+    rgba(20, 33, 59, 0) 6px 12px
+  );
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(20, 33, 59, 0.10);
 }
 
 .bar-fill {
@@ -837,13 +848,51 @@ textarea.form-control {
   border-radius: 999px;
   background: linear-gradient(90deg, #4d86cc 0%, var(--primary) 100%);
   transition: width 0.25s ease;
+  box-shadow: inset 0 0 0 1px rgba(20, 33, 59, 0.05);
 }
 
 .bar-fill.is-scheduled { background: linear-gradient(90deg, #5b91e0 0%, var(--scheduled) 100%); }
 .bar-fill.is-ongoing { background: linear-gradient(90deg, #e0a63a 0%, var(--ongoing) 100%); }
 .bar-fill.is-completed { background: linear-gradient(90deg, #4fa874 0%, var(--completed) 100%); }
-.bar-fill.is-compliance { background: linear-gradient(90deg, #e0a63a 0%, var(--ongoing) 100%); }
+.bar-fill.is-compliance { background: linear-gradient(90deg, #e8895a 0%, var(--compliance) 100%); }
 .bar-fill.is-danger { background: linear-gradient(90deg, #d96a6a 0%, var(--danger) 100%); }
+
+/* Per-status cue: colored dot + tinted track so every row is identifiable,
+   even when a count (and therefore the filled bar) is zero. */
+.status-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: var(--muted);
+}
+
+.status-dot.is-scheduled { background: var(--scheduled); }
+.status-dot.is-ongoing { background: var(--ongoing); }
+.status-dot.is-compliance { background: var(--compliance); }
+.status-dot.is-completed { background: var(--completed); }
+.status-dot.is-danger { background: var(--danger); }
+
+/* Use background-color (not the shorthand) so the striped texture above
+   stays visible on top of each status tint — even when the bar is 0%. */
+.bar-track.is-scheduled { background-color: #a9c6ea; }
+.bar-track.is-ongoing { background-color: #dfc76e; }
+.bar-track.is-compliance { background-color: #e4b08a; }
+.bar-track.is-completed { background-color: #a6cfb5; }
+.bar-track.is-danger { background-color: #e3adad; }
+
+.status-empty {
+  margin-top: 4px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  background: var(--surface-soft);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+}
 
 /* ---------- Summary list ---------- */
 .summary-list { display: flex; flex-direction: column; }

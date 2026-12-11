@@ -83,11 +83,17 @@
       <div class="status-list">
         {% for item in status_breakdown %}
         <a class="status-row status-link" href="{% url 'applicants' %}?status={{ item.status }}">
-          <div class="status-row-top"><span class="status-label">{{ item.label }}</span><span class="status-count">{{ item.count }}</span></div>
-          <div class="bar-track"><div class="bar-fill {{ item.class }}" style="width: {{ item.pct }}%;"></div></div>
+          <div class="status-row-top">
+            <span class="status-label"><span class="status-dot {{ item.class }}" aria-hidden="true"></span>{{ item.label }}</span>
+            <span class="status-count">{{ item.count }}</span>
+          </div>
+          <div class="bar-track {{ item.class }}"><div class="bar-fill {{ item.class }}" style="width: {{ item.pct }}%;"></div></div>
         </a>
         {% endfor %}
       </div>
+      {% if total == 0 %}
+      <p class="status-empty">No assessment records yet — each bar fills with its color as records are added or imported.</p>
+      {% endif %}
     </section>
   </div>
 </div>
