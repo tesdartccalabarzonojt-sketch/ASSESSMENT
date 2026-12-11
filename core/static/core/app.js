@@ -1,26 +1,4 @@
 document.addEventListener('DOMContentLoaded', function () {
-  // Theme toggle (default: dim / easy on eyes)
-  const root = document.documentElement;
-  const saved = localStorage.getItem('ac-theme');
-  if (saved === 'light') root.classList.add('theme-light');
-  else root.classList.remove('theme-light');
-
-  const toggle = document.querySelector('[data-theme-toggle]');
-  function syncToggle() {
-    if (!toggle) return;
-    const light = root.classList.contains('theme-light');
-    toggle.setAttribute('aria-pressed', light ? 'true' : 'false');
-    toggle.querySelector('.theme-toggle-label').textContent = light ? 'Light mode' : 'Dim mode';
-  }
-  syncToggle();
-  if (toggle) {
-    toggle.addEventListener('click', function () {
-      root.classList.toggle('theme-light');
-      localStorage.setItem('ac-theme', root.classList.contains('theme-light') ? 'light' : 'dim');
-      syncToggle();
-    });
-  }
-
   // Auto-dismiss messages
   document.querySelectorAll('.message').forEach(function (msg) {
     msg.style.transition = 'opacity .35s ease, transform .35s ease';
@@ -151,7 +129,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // Flashlight hover glow (all interactive surfaces)
-  const glowSelector = '.kpi-card, .panel, .status-row, .nav-link, .btn, .theme-toggle, .brand-mark, .data-table tbody tr.row-clickable, .table-wrap, .page-header, .empty-cell';
+  const glowSelector = '.kpi-card, .panel, .status-row, .nav-link, .btn, .brand-mark, .data-table tbody tr.row-clickable, .table-wrap, .page-header, .empty-cell';
   document.querySelectorAll(glowSelector).forEach(function (el) {
     el.classList.add('glow-target');
     el.addEventListener('mousemove', function (e) {
