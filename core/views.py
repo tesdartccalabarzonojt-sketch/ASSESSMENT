@@ -20,6 +20,7 @@ def dashboard(request):
     competent = records.filter(status='competent').count()
     nyc = records.filter(status='not_yet_competent').count()
     for_compliance = records.filter(status='for_compliance').count()
+    applicants = Applicant.objects.all()
     upcoming = AssessmentSchedule.objects.select_related('qualification', 'assessor').order_by('assessment_date', 'start_time')[:6]
     recent = records.order_by('-updated_at')[:10]
     status_breakdown = [
@@ -43,7 +44,11 @@ def dashboard(request):
         'upcoming': upcoming,
         'recent': recent,
         'status_breakdown': status_breakdown,
-        'total_applicants': Applicant.objects.count(),
+        'total_applicants': applicants.count(),
+        'new_applicants': applicants.filter(application_type='new').count(),
+        'reassessment_applicants': applicants.filter(application_type='reassessment').count(),
+        'requirements_complete': applicants.filter(requirements_complete=True).count(),
+        'certificates_recorded': records.exclude(certificate_no='').count(),
     }
     return render(request, 'core/dashboard.html', context)
 
@@ -68,7 +73,10 @@ def qualifications_import(request):
     msg = f"Import complete: {result['created']} added, {result.get('skipped',0)} skipped (already existing/duplicate/invalid)."
     if result.get('errors'):
         msg += ' Issues: ' + ' | '.join(result['errors'][:3])
-    messages.success(request, msg)
+    if result.get('created') or result.get('skipped'):
+        messages.success(request, msg)
+    else:
+        messages.error(request, msg)
     return redirect('qualifications')
 
 
@@ -127,10 +135,13 @@ def records_import(request):
     if result.get('mode') == 'qualifications':
         msg = f"Import complete: {result['created']} qualifications added, {result.get('skipped',0)} skipped (already existing/duplicate/invalid)."
     else:
-        msg = f"Imported records: {result['created']} added, {result.get('skipped',0)} skipped."
+        msg = f"Imported records: {result['created']} added, {result.get('updated',0)} updated, {result.get('skipped',0)} skipped."
     if result.get('errors'):
         msg += ' Issues: ' + ' | '.join(result['errors'][:3])
-    messages.success(request, msg)
+    if result.get('created') or result.get('updated') or result.get('skipped'):
+        messages.success(request, msg)
+    else:
+        messages.error(request, msg)
     return redirect(request.POST.get('next') or 'applicants')
 
 

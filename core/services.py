@@ -43,12 +43,28 @@ def get_or_create_qualification_by_name(name, number=None):
     return q, True
 
 
-def get_or_create_assessor(name):
+def get_or_create_assessor(name, active=True):
     name = (name or '').strip()
     if not name:
         return None
-    assessor, _ = Assessor.objects.get_or_create(full_name=name, defaults={'active': True})
+    assessor, _ = Assessor.objects.get_or_create(full_name=name, defaults={'active': active})
     return assessor
+
+
+def parse_time_value(value):
+    if value is None:
+        return None
+    if hasattr(value, 'hour') and hasattr(value, 'minute'):
+        return value
+    text = str(value).strip()
+    if not text:
+        return None
+    for fmt in ('%I:%M %p', '%I:%M%p', '%H:%M:%S', '%H:%M', '%I %p', '%I%p'):
+        try:
+            return datetime.strptime(text.upper(), fmt).time()
+        except Exception:
+            continue
+    return None
 
 
 def _clean_name(name):
@@ -101,8 +117,11 @@ def dedupe_and_renumber_qualifications():
             keeper.save(update_fields=['number'])
         dup.delete()
 
-    # Clean names + resequence numbers chronologically (1..N)
-    remaining = list(Qualification.objects.all().order_by('name', 'id'))
+    # Clean names + resequence numbers chronologically (1..N).
+    # Keep the order supplied by the sheet (its No column) where present;
+    # rows without a number fall back to import order.
+    remaining = list(Qualification.objects.all())
+    remaining.sort(key=lambda q: (q.number is None, q.number if q.number is not None else 0, q.id))
     for i, q in enumerate(remaining, start=1):
         cleaned = _clean_name(q.name)
         updates = {}
@@ -115,22 +134,75 @@ def dedupe_and_renumber_qualifications():
     return len(duplicates)
 
 
+def _matches_header(value, aliases):
+    return any(
+        value == alias or value.startswith(alias + ' ') or value.endswith(' ' + alias)
+        for alias in aliases
+    )
+
+
+def find_qualification_header(rows):
+    """Return the row index that looks like the qualification header, if any."""
+    aliases = ('qualification', 'course', 'title', 'program', 'training')
+    for i, row in enumerate(rows[:20]):
+        for value in row:
+            if _matches_header(normalize_header(value), aliases):
+                return i
+    return None
+
+
+def find_records_header(rows):
+    """Return the row index of the most header-like row (titles/blank rows above it are skipped)."""
+    groups = (
+        ('applicant', 'candidate', 'participant', 'name', 'full name'),
+        ('qualification', 'course', 'trade', 'program'),
+        ('reference', 'ref', 'id'),
+        ('schedule', 'date', 'assessment date'),
+        ('assessor',),
+        ('status', 'result'),
+        ('venue', 'room', 'center', 'location'),
+    )
+    best_index = None
+    best_score = 0
+    for i, row in enumerate(rows[:20]):
+        normalized = [normalize_header(value) for value in row]
+        score = sum(
+            1 for aliases in groups
+            if any(_matches_header(value, aliases) for value in normalized)
+        )
+        if score > best_score:
+            best_index, best_score = i, score
+        if score >= 3:
+            return i
+    return best_index if best_score >= 2 else None
+
+
 def import_qualifications(uploaded_file, actor=None):
-    rows = read_tabular_upload(uploaded_file)
+    try:
+        rows = read_tabular_upload(uploaded_file)
+    except Exception as exc:
+        return {'created': 0, 'updated': 0, 'skipped': 0, 'errors': [str(exc)]}
     if not rows:
         return {'created': 0, 'updated': 0, 'skipped': 0, 'errors': ['The file is empty.']}
 
-    headers = rows[0]
-    no_idx = find_col(headers, 'no', 'number', 'id', '#')
-    name_idx = find_col(headers, 'qualification', 'course', 'name', 'title')
-    start = 1
-    if name_idx is None:
-        # Maybe no header; assume [No, Qualification]
-        no_idx, name_idx = 0, 1
+    header_row = find_qualification_header(rows)
+    if header_row is None:
+        # No header: assume [No, Qualification], or a single name column.
+        headers = rows[0]
+        filled = [row for row in rows if any(str(value or '').strip() for value in row)]
+        one_column = bool(filled) and all(
+            len([value for value in row if str(value or '').strip()]) == 1 for row in filled
+        )
+        no_idx, name_idx = (None, 0) if one_column else (0, 1)
         start = 0
     else:
-        if no_idx is None and len(headers) > 0 and normalize_header(headers[0]) in ('no', 'number', '#', 'n'):
-            no_idx = 0
+        headers = rows[header_row]
+        no_idx = find_col(headers, 'no', 'number', 'id', '#')
+        name_idx = find_col(headers, 'qualification', 'course', 'name', 'title', 'program', 'training')
+        start = header_row + 1
+        if name_idx is None:
+            no_idx, name_idx = 0, 1
+            start = header_row
 
     created = updated = skipped = 0
     errors = []
@@ -176,11 +248,19 @@ def import_qualifications(uploaded_file, actor=None):
 
 
 def import_assessment_records(uploaded_file, actor=None):
-    rows = read_tabular_upload(uploaded_file)
+    try:
+        rows = read_tabular_upload(uploaded_file)
+    except Exception as exc:
+        return {'created': 0, 'updated': 0, 'skipped': 0, 'errors': [str(exc)], 'mode': 'records'}
     if not rows:
-        return {'created': 0, 'skipped': 0, 'errors': ['The file is empty.']}
+        return {'created': 0, 'updated': 0, 'skipped': 0, 'errors': ['The file is empty.'], 'mode': 'records'}
 
-    headers = rows[0]
+    header_row = find_records_header(rows)
+    if header_row is None:
+        # Qualification-only sheets (No + Qualification) score low on the record
+        # header check, so fall back to the qualification header detector.
+        header_row = find_qualification_header(rows)
+    headers = rows[header_row] if header_row is not None else rows[0]
     idx = {
         'no': find_col(headers, 'no', 'number'),
         'applicant': find_col(headers, 'applicant', 'candidate', 'name'),
@@ -192,8 +272,8 @@ def import_assessment_records(uploaded_file, actor=None):
         'status': find_col(headers, 'status', 'result', 'remarks'),
         'venue': find_col(headers, 'venue', 'room', 'center'),
     }
-    looks_like_header = any(v is not None for k, v in idx.items() if k != 'no')
-    start = 1 if looks_like_header else 0
+    looks_like_header = header_row is not None
+    start = header_row + 1 if looks_like_header else 0
     if not looks_like_header:
         # If it's your qualifications-only format, handle gracefully
         if len(headers) >= 2 and normalize_header(headers[1]) in ('qualification',):
@@ -204,12 +284,23 @@ def import_assessment_records(uploaded_file, actor=None):
             idx = {'no':0,'applicant':0,'ref':1,'qualification':2,'schedule':3,'time':4,'assessor':5,'status':6,'venue':None}
 
 
-    created = skipped = 0
+    created = skipped = updated = 0
     errors = []
 
-    # detect qualifications-only format (No, Qualification)
-    header_names = [normalize_header(h) for h in headers]
-    is_qual_only = ('qualification' in ' '.join(header_names)) and not any(k in ' '.join(header_names) for k in ['applicant', 'candidate', 'reference', 'ref no', 'schedule', 'assessor', 'status'])
+    # Detect a qualifications-only sheet (e.g. "No, Qualification" or
+    # "No, Name of Qualification"). It must have a qualification column and no
+    # record-only columns; a separate applicant "Name" column means it is a
+    # records sheet, not a qualification list.
+    has_record_columns = any(
+        idx.get(key) is not None for key in ('ref', 'schedule', 'time', 'assessor', 'status', 'venue')
+    )
+    qual_col = idx.get('qualification')
+    applicant_col = idx.get('applicant')
+    is_qual_only = (
+        qual_col is not None
+        and not has_record_columns
+        and (applicant_col is None or applicant_col == qual_col)
+    )
     if is_qual_only:
         created_q = updated_q = skipped_q = 0
         seen = set()
@@ -291,6 +382,7 @@ def import_assessment_records(uploaded_file, actor=None):
             assessor = get_or_create_assessor(assessor_name) if assessor_name else None
             schedule = None
             date_val = None
+            start_time = parse_time_value(time_text)
             if schedule_text:
                 for fmt in ('%Y-%m-%d', '%m/%d/%Y', '%d/%m/%Y', '%B %d, %Y', '%b %d, %Y', '%Y-%m-%d %H:%M'):
                     try:
@@ -303,29 +395,60 @@ def import_assessment_records(uploaded_file, actor=None):
                         date_val = datetime.fromisoformat(schedule_text[:10]).date()
                     except Exception:
                         date_val = None
-            if assessor and date_val:
-                schedule, _ = AssessmentSchedule.objects.get_or_create(
+            if date_val:
+                # Keep the date even when the sheet has no assessor column.
+                if assessor is None:
+                    assessor = get_or_create_assessor('Unassigned', active=False)
+                schedule, schedule_created = AssessmentSchedule.objects.get_or_create(
                     qualification=qualification,
                     assessor=assessor,
                     assessment_date=date_val,
                     venue=venue or '',
-                    defaults={'capacity': 10, 'status': 'open'}
+                    defaults={'capacity': 10, 'status': 'open', 'start_time': start_time}
                 )
+                if not schedule_created and start_time and schedule.start_time != start_time:
+                    schedule.start_time = start_time
+                    schedule.save(update_fields=['start_time'])
             elif assessor:
                 schedule = AssessmentSchedule.objects.filter(qualification=qualification, assessor=assessor).order_by('-assessment_date').first()
 
             status = parse_status(status_text)
-            AssessmentRecord.objects.create(
-                applicant=applicant,
-                schedule=schedule,
-                qualification=qualification,
-                application_type=applicant.application_type,
-                status=status,
-                attendance='present' if status in ('competent', 'not_yet_competent', 'for_compliance', 'ongoing') else ('absent' if status == 'no_show' else 'pending'),
-                result_date=timezone.localdate() if status in ('competent', 'not_yet_competent', 'for_compliance') else None,
-            )
-            created += 1
+            attendance = 'present' if status in ('competent', 'not_yet_competent', 'for_compliance', 'ongoing') else ('absent' if status == 'no_show' else 'pending')
+            result_date = timezone.localdate() if status in ('competent', 'not_yet_competent', 'for_compliance') else None
+
+            # Re-importing the same sheet should not create duplicate records.
+            record = AssessmentRecord.objects.filter(
+                applicant=applicant, qualification=qualification, schedule=schedule
+            ).first()
+            if record is None:
+                AssessmentRecord.objects.create(
+                    applicant=applicant,
+                    schedule=schedule,
+                    qualification=qualification,
+                    application_type=applicant.application_type,
+                    status=status,
+                    attendance=attendance,
+                    result_date=result_date,
+                )
+                created += 1
+            else:
+                changed_fields = []
+                if record.status != status:
+                    record.status = status
+                    changed_fields.append('status')
+                if record.attendance != attendance:
+                    record.attendance = attendance
+                    changed_fields.append('attendance')
+                if record.result_date != result_date:
+                    record.result_date = result_date
+                    changed_fields.append('result_date')
+                if changed_fields:
+                    changed_fields.append('updated_at')
+                    record.save(update_fields=changed_fields)
+                    updated += 1
+                else:
+                    skipped += 1
 
     if actor:
-        log(actor, 'Imported assessment records', details=f'created={created}, skipped={skipped}')
-    return {'created': created, 'skipped': skipped, 'errors': errors[:20], 'mode': 'records'}
+        log(actor, 'Imported assessment records', details=f'created={created}, updated={updated}, skipped={skipped}')
+    return {'created': created, 'updated': updated, 'skipped': skipped, 'errors': errors[:20], 'mode': 'records'}

@@ -322,6 +322,21 @@ table { border-collapse: collapse; width: 100%; }
   flex-wrap: wrap;
 }
 
+/* ---------- Dashboard application data ---------- */
+.application-summary { margin-bottom: 24px; }
+.application-summary .panel-head { align-items: flex-start; }
+.application-summary .results-meta { margin-top: 4px; }
+.summary-metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+.summary-metrics div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-soft); }
+.summary-metrics strong { color: var(--text-strong); font-size: 21px; line-height: 1.1; }
+.summary-metrics span { color: var(--muted); font-size: 11px; line-height: 1.35; }
+.application-data-table { min-width: 940px; }
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; border: 1px solid transparent; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.tag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.tag-ok { color: var(--completed); background: var(--completed-bg); border-color: var(--completed-border); }
+.tag-warn { color: var(--ongoing); background: var(--ongoing-bg); border-color: var(--ongoing-border); }
+.summary-foot { margin: 12px 0 0; color: var(--muted); font-size: 11px; }
+
 /* ---------- KPI cards ---------- */
 .kpi-grid {
   display: grid;
@@ -1084,6 +1099,7 @@ body.cursor-glow-on::before { opacity: 1; }
 }
 
 @media (max-width: 1100px) {
+  .summary-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .content-grid { grid-template-columns: 1fr; }
   .nav-inner { flex-wrap: wrap; gap: 12px 18px; }
   .nav-brand { order: 1; }
@@ -1110,6 +1126,7 @@ body.cursor-glow-on::before { opacity: 1; }
   .page-actions { width: 100%; }
   .kpi-grid,
   .kpi-grid-4 { grid-template-columns: 1fr; }
+  .summary-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi-card { min-height: auto; padding: 20px; }
   .panel { padding: 20px; }
   .search-field { min-width: 0; max-width: none; flex-basis: 100%; }
