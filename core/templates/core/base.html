@@ -8,14 +8,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'core/style.css' %}?v=20261212b">
+  <link rel="stylesheet" href="{% static 'core/style.css' %}?v=20261214d">
 </head>
 <body>
   <nav class="navbar">
     <div class="container nav-inner">
       <div class="nav-brand">
         <div class="brand-mark" aria-hidden="true">
-          <img src="{% static 'core/TESDA-Logo.png' %}" alt="" class="brand-logo">
+          <img src="{% static 'core/TESDA-Logo.png' %}?v=2" alt="TESDA" class="brand-logo">
+        </div>
+        <div class="brand-mark brand-mark-rtc" aria-hidden="true">
+          <img src="{% static 'core/TESDA-RTC-Calabarzon-Logo.png' %}?v=2" alt="TESDA RTC - CALABARZON" class="brand-logo brand-logo-rtc">
         </div>
         <div class="brand-text nav-title">
           <span class="brand-name nav-title-main">Assessment Center</span>
@@ -30,13 +33,6 @@
         <a class="nav-link {% if page == 'qualifications' %}active is-active{% endif %}" href="{% url 'qualifications' %}">Qualifications</a>
         <a class="nav-link {% if page == 'assessors' %}active is-active{% endif %}" href="{% url 'assessors' %}">Assessors</a>
         <a class="nav-link {% if page == 'reports' %}active is-active{% endif %}" href="{% url 'reports' %}">Reports</a>
-      </div>
-
-      <div class="nav-user">
-        <div class="user-meta nav-user-meta">
-          <span class="user-name nav-user-name">Assessment Office</span>
-          <span class="user-role nav-user-role">View / Import</span>
-        </div>
       </div>
     </div>
   </nav>
