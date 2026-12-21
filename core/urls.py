@@ -1,20 +1,17 @@
-from django.urls import path
+from django.conf import settings
+from django.urls import path, re_path
+from django.views.static import serve
 from . import views
 
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
-
-    path('qualifications/', views.qualifications_list, name='qualifications'),
-    path('qualifications/import/', views.qualifications_import, name='qualifications_import'),
-
-    path('assessors/', views.assessors_list, name='assessors'),
-
-    path('applicants/', views.applicants_list, name='applicants'),
+    path('process-video/', views.process_video, name='process_video'),
     path('records/import/', views.records_import, name='records_import'),
-
-    path('schedules/', views.schedules_list, name='schedules'),
-    path('schedules/<int:pk>/', views.schedule_detail, name='schedule_detail'),
-
-    path('reports/', views.reports, name='reports'),
-    path('reports/export.csv', views.export_records_csv, name='export_records_csv'),
+    path('media/assessment-certification-process.mp4', views.assessment_video, name='assessment_video'),
 ]
+
+# Dev static serving with HTTP Range support (needed for video seeking in browsers).
+if settings.DEBUG:
+    urlpatterns += [
+        re_path(r'^static/(?P<path>.*)$', serve, {'document_root': settings.BASE_DIR / 'core' / 'static'}),
+    ]

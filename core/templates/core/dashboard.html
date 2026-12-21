@@ -1,149 +1,123 @@
 {% extends 'core/base.html' %}
-{% block title %}Dashboard{% endblock %}
+{% load static %}
+{% block title %}Assessment Center | TESDA RTC CALABARZON{% endblock %}
 {% block content %}
-<header class="page-header">
-  <div>
-    <p class="eyebrow">TESDA RTC–CALABARZON</p>
-    <h1>Assessment Dashboard</h1>
-    <p class="subtitle page-lead">A quick look at applicants, schedules, and assessment results.</p>
-  </div>
-  <div class="page-actions"></div>
-</header>
-
-<section class="kpi-grid">
-  <a class="kpi-card" href="{% url 'applicants' %}">
-    <div class="kpi-top"><span class="kpi-label">Total Applicants</span><span class="kpi-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg></span></div>
-    <div class="kpi-value">{{ total_applicants }}</div>
-    <div class="kpi-meta"><span class="meta-neutral">People registered so far</span></div>
-  </a>
-  <a class="kpi-card" href="{% url 'applicants' %}?status=scheduled">
-    <div class="kpi-top"><span class="kpi-label">Scheduled</span><span class="kpi-icon icon-blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></span></div>
-    <div class="kpi-value">{{ scheduled }}</div>
-    <div class="kpi-meta"><span class="meta-neutral">Ready for their assessment</span></div>
-  </a>
-  <a class="kpi-card" href="{% url 'applicants' %}?status=ongoing">
-    <div class="kpi-top"><span class="kpi-label">Ongoing</span><span class="kpi-icon icon-amber"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg></span></div>
-    <div class="kpi-value">{{ ongoing }}</div>
-    <div class="kpi-meta"><span class="meta-neutral">Being assessed right now</span></div>
-  </a>
-  <a class="kpi-card" href="{% url 'reports' %}">
-    <div class="kpi-top"><span class="kpi-label">Competent</span><span class="kpi-icon icon-green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg></span></div>
-    <div class="kpi-value">{{ competent }}</div>
-    <div class="kpi-meta"><span class="meta-up">NYC: {{ nyc }}</span><span class="meta-neutral"> / For compliance: {{ for_compliance }}</span></div>
-  </a>
-</section>
-
-<section class="panel application-summary">
-  <div class="panel-head">
-    <div>
-      <p class="eyebrow">Excel database</p>
-      <h2>Application form data</h2>
-      <p class="results-meta">Live rows imported from Excel/CSV — latest {{ recent|length }} of {{ total }} assessment records.</p>
-    </div>
-    <div class="panel-head-actions">
-      <form method="post" action="{% url 'records_import' %}" enctype="multipart/form-data" class="inline-import">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{% url 'dashboard' %}">
-        <label class="btn btn-ghost btn-sm file-btn">Import Excel/CSV
-          <input type="file" name="file" accept=".xlsx,.xls,.csv" onchange="this.form.submit()" hidden>
-        </label>
-      </form>
-      <a class="btn btn-ghost btn-sm" href="{% url 'applicants' %}">View all</a>
-    </div>
-  </div>
-
-  <div class="summary-metrics">
-    <div><strong>{{ total_applicants }}</strong><span>Applicants</span></div>
-    <div><strong>{{ new_applicants }}</strong><span>New</span></div>
-    <div><strong>{{ reassessment_applicants }}</strong><span>Reassessment</span></div>
-    <div><strong>{{ requirements_complete }}</strong><span>Requirements complete</span></div>
-    <div><strong>{{ certificates_recorded }}</strong><span>Certificates</span></div>
-  </div>
-
-  <div class="table-wrap">
-    <table class="data-table application-data-table">
-      <thead>
-        <tr>
-          <th>Applicant / Ref no.</th>
-          <th>Qualification / Type</th>
-          <th>Sex / Contact</th>
-          <th>Requirements</th>
-          <th>Assessment schedule</th>
-          <th>Status</th>
-          <th>Certificate no.</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for r in recent %}
-        <tr>
-          <td data-label="Applicant"><span class="cell-primary">{{ r.applicant.full_name }}</span><span class="cell-secondary">{{ r.applicant.reference_no }}</span></td>
-          <td data-label="Qualification">{{ r.qualification.name }}<span class="cell-secondary">{{ r.get_application_type_display }}</span></td>
-          <td data-label="Sex / Contact">{{ r.applicant.sex|default:"—" }}{% if r.applicant.contact_number %}<span class="cell-secondary">{{ r.applicant.contact_number }}</span>{% endif %}</td>
-          <td data-label="Requirements">{% if r.applicant.requirements_complete %}<span class="tag tag-ok">Complete</span>{% else %}<span class="tag tag-warn">Pending</span>{% endif %}</td>
-          <td data-label="Assessment schedule">{% if r.schedule %}<span class="cell-primary">{{ r.schedule.assessment_date|date:"M d, Y" }}</span><span class="cell-secondary">{{ r.schedule.start_time|time:"g:i A"|default:"Time TBA" }}{% if r.schedule.assessor %} · {{ r.schedule.assessor.full_name }}{% endif %}{% if r.schedule.venue %} · {{ r.schedule.venue }}{% endif %}</span>{% else %}<span class="muted">Unscheduled</span>{% endif %}</td>
-          <td data-label="Status"><span class="badge badge-{{ r.status|slugify }}">{{ r.get_status_display }}</span></td>
-          <td data-label="Certificate no.">{% if r.certificate_no %}{{ r.certificate_no }}{% else %}<span class="muted">—</span>{% endif %}</td>
-          <td>{% if r.schedule %}<a class="btn btn-ghost btn-xs" href="{% url 'schedule_detail' r.schedule.id %}">Open</a>{% else %}<a class="btn btn-ghost btn-xs" href="{% url 'applicants' %}?q={{ r.applicant.reference_no }}">View</a>{% endif %}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="8" class="empty-cell">No imported rows yet. Import an Excel or CSV file and its content will appear here.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <p class="summary-foot">Only fields the importer reads are shown. ULI, birth date, parents, work history, trainings, and licensure are not stored.</p>
-</section>
-
-<div class="content-grid" style="margin-top:22px;">
-  <section class="panel">
-    <div class="panel-head">
-      <div><p class="eyebrow">Schedules</p><h2>Upcoming assessment sessions</h2></div>
-      <a class="btn btn-ghost btn-sm" href="{% url 'schedules' %}">Manage schedules</a>
-    </div>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>Date</th><th>Qualification</th><th>Assessor</th><th>Venue</th><th>Slots</th><th>Status</th><th></th></tr></thead>
-        <tbody>
-          {% for s in upcoming %}
-          <tr>
-            <td><span class="cell-primary">{{ s.assessment_date|date:"M d, Y" }}</span><span class="cell-secondary">{{ s.start_time|time:"g:i A"|default:"" }}{% if s.end_time %} - {{ s.end_time|time:"g:i A" }}{% endif %}</span></td>
-            <td>{{ s.qualification.name }}</td>
-            <td>{{ s.assessor.full_name }}</td>
-            <td>{{ s.venue|default:"—" }}</td>
-            <td>{{ s.slots_used }}/{{ s.capacity }} <span class="muted">({{ s.slots_left }} left)</span></td>
-            <td><span class="badge badge-{{ s.status|slugify }}">{{ s.get_status_display }}</span></td>
-            <td><a class="btn btn-ghost btn-xs" href="{% url 'schedule_detail' s.id %}">Open</a></td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="7" class="empty-cell">No upcoming sessions yet. Imported schedules will show up here.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <div class="side-stack">
-    <section class="panel">
-      <div class="panel-head">
-        <div><p class="eyebrow">Overview</p><h2>Status breakdown</h2></div>
-        <a class="btn btn-ghost btn-sm" href="{% url 'applicants' %}">View applicants</a>
+<section class="official-hero" aria-label="Assessment Center overview">
+  <div class="official-hero__inner">
+    <div class="official-hero__copy">
+      <p class="official-eyebrow">TESDA RTC CALABARZON</p>
+      <h1 class="official-hero__title">Get Assessed. <span class="overview-title__accent">Get Certified.</span></h1>
+      <p class="official-hero__lead">Take the next step in your career with the TESDA RTC CALABARZON Assessment Center. We provide competency assessment services that help you prove your skills, earn national certification, and open doors to better opportunities.</p>
+      <div class="official-hero__actions">
+        <a class="btn btn-primary overview-btn" href="#assessment-process">See How to Get Assessed</a>
+        <a class="btn btn-ghost overview-btn overview-btn--ghost" href="#assessment-centers">Find a Center &amp; Fees</a>
       </div>
-      <div class="status-list">
-        {% for item in status_breakdown %}
-        <a class="status-row status-link" href="{% url 'applicants' %}?status={{ item.status }}">
-          <div class="status-row-top">
-            <span class="status-label"><span class="status-dot {{ item.class }}" aria-hidden="true"></span>{{ item.label }}</span>
-            <span class="status-count">{{ item.count }}</span>
+    </div>
+    <div class="official-hero__visual" aria-hidden="true">
+      <div class="official-hero__visual-card">
+        <div class="official-hero__visual-top">
+          <span class="official-hero__badge">Assessment &amp; Certification</span>
+        </div>
+        <div class="official-hero__visual-body">
+          <div class="official-hero__icon">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 11l2 2 4-4"></path><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"></path></svg>
           </div>
-          <div class="bar-track {{ item.class }}"><div class="bar-fill {{ item.class }}" style="width: {{ item.pct }}%;"></div></div>
-        </a>
-        {% endfor %}
+          <p class="official-hero__visual-title">Prove Your Skills</p>
+          <p class="official-hero__visual-text">Get assessed by qualified professionals and earn the TESDA certification that shows what you can do.</p>
+        </div>
       </div>
-      {% if total == 0 %}
-      <p class="status-empty">No assessment records yet — each bar fills with its color as records are added or imported.</p>
-      {% endif %}
-    </section>
+    </div>
   </div>
-</div>
+</section>
+
+<section class="info-strip info-strip--top" aria-label="What you can find here">
+  <div class="info-strip__head">
+    <p class="eyebrow">Why Get Assessed</p>
+    <h2 class="info-strip__title">What you can find here</h2>
+    <p class="info-strip__lead">Everything you need to start your assessment journey at TESDA RTC CALABARZON — simple, clear, and ready for you.</p>
+  </div>
+  <div class="info-cards">
+    <article class="info-card">
+      <span class="info-card__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l2 2 4-4"></path><circle cx="12" cy="12" r="10"></circle></svg></span>
+      <h3 class="info-card__title">Clear Process Steps</h3>
+      <p class="info-card__text">Know exactly what to do — from application to the actual competency assessment.</p>
+    </article>
+    <article class="info-card">
+      <span class="info-card__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg></span>
+      <h3 class="info-card__title">Video Guide</h3>
+      <p class="info-card__text">Watch the step-by-step video guide covering Steps 1 to 4 of the assessment process.</p>
+    </article>
+    <article class="info-card">
+      <span class="info-card__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
+      <h3 class="info-card__title">Find a Center</h3>
+      <p class="info-card__text">Discover accredited assessment centers near you and the qualifications they offer.</p>
+    </article>
+    <article class="info-card">
+      <span class="info-card__icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></span>
+      <h3 class="info-card__title">Transparent Fees</h3>
+      <p class="info-card__text">Check assessment fees, duration, and batch capacity before you apply.</p>
+    </article>
+  </div>
+</section>
+
+<section class="overview-band" aria-label="Assessment center overview">
+  <div class="overview-band__item">
+    <p class="overview-band__kicker">Why TESDA RTC CALABARZON</p>
+    <h2 class="overview-band__title">Your Skill Deserves Recognition</h2>
+    <p class="overview-band__text">The TESDA RTC CALABARZON Assessment Center is here to help workers, graduates, and skilled individuals get officially assessed and certified. Whether you're starting your career or leveling up, competency assessment is your proof of skill — trusted by employers across the country.</p>
+  </div>
+  <div class="overview-band__aside">
+    <div class="overview-band__note">
+      <span class="overview-band__note-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V7l-8-4-8 4v5c0 6 8 10 8 10Z"></path><path d="m9 12 2 2 4-4"></path></svg></span>
+      <div>
+        <p class="overview-band__note-title">Ready When You Are</p>
+        <p class="overview-band__note-text">Review the steps, find your center, check the fee, and take the first step toward your TESDA certification.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="process-overview" id="assessment-process" aria-label="Assessment process">
+  <div class="process-overview__intro">
+    <p class="eyebrow">Assessment Guide</p>
+    <h2 class="process-overview__title">How to Get Assessed</h2>
+    <p class="process-overview__lead">Getting your TESDA certification is straightforward. Follow these steps and watch the guide video to see how the assessment process works.</p>
+
+    <div class="process-video-card">
+      <div class="process-video-card__head">
+        <span class="process-video-card__label">Watch the guide</span>
+        <p class="process-video-card__title">{{ process_video.title }}</p>
+      </div>
+      <div class="video-frame process-video-frame">
+        <div class="video-frame__media">
+          <video class="process-video" controls preload="auto" playsinline>
+            <source src="{% url 'assessment_video' %}?v=2" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+        </div>
+      </div>
+      <p class="process-video-card__note">{{ process_video.note }}</p>
+    </div>
+  </div>
+
+  <div class="process-overview__steps">
+    <ol class="process-steps">
+      {% for step in assessment_process_steps %}
+      <li class="process-step-card">
+        <div class="process-step-card__marker">
+          <span class="process-step-card__num">{{ forloop.counter }}</span>
+          {% if not forloop.last %}<span class="process-step-card__line" aria-hidden="true"></span>{% endif %}
+        </div>
+        <div class="process-step-card__body">
+          <p class="process-step-card__label">{{ step.number }}</p>
+          <h3 class="process-step-card__title">{{ step.title }}</h3>
+          <p class="process-step-card__text">{{ step.description }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+{% include 'core/assessment_directory.html' %}
 {% endblock %}

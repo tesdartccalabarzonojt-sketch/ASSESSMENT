@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'core/style.css' %}?v=20261214o">
+  <link rel="stylesheet" href="{% static 'core/style.css' %}?v=20261218d">
 </head>
 <body>
   <nav class="navbar">
@@ -28,11 +28,6 @@
 
       <div class="nav-links">
         <a class="nav-link {% if page == 'dashboard' %}active is-active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
-        <a class="nav-link {% if page == 'schedules' %}active is-active{% endif %}" href="{% url 'schedules' %}">Schedules</a>
-        <a class="nav-link {% if page == 'applicants' %}active is-active{% endif %}" href="{% url 'applicants' %}">Applicants</a>
-        <a class="nav-link {% if page == 'qualifications' %}active is-active{% endif %}" href="{% url 'qualifications' %}">Qualifications</a>
-        <a class="nav-link {% if page == 'assessors' %}active is-active{% endif %}" href="{% url 'assessors' %}">Assessors</a>
-        <a class="nav-link {% if page == 'reports' %}active is-active{% endif %}" href="{% url 'reports' %}">Reports</a>
       </div>
     </div>
   </nav>
@@ -48,6 +43,6 @@
     {% block content %}{% endblock %}
   </main>
 
-  <script src="{% static 'core/app.js' %}"></script>
+  <script src="{% static 'core/app.js' %}?v=20261218d"></script>
 </body>
 </html>

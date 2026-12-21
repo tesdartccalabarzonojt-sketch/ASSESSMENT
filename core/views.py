@@ -1,56 +1,58 @@
 from django.contrib import messages
 from django.db.models import Count, Q
-from django.http import HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 import csv
+import os
+import re
+from django.conf import settings
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from .assessment_data import ASSESSMENT_CENTERS, ASSESSMENT_FEES
 from .forms import ImportQualificationsForm, ImportRecordsForm
 from .models import ActivityLog, Applicant, AssessmentRecord, AssessmentSchedule, Assessor, Qualification
 from .services import import_assessment_records, import_qualifications, log, dedupe_and_renumber_qualifications
 
 
-def dashboard(request):
-    records = AssessmentRecord.objects.select_related('applicant', 'qualification', 'schedule', 'schedule__assessor')
-    total = records.count()
-    scheduled = records.filter(status='scheduled').count()
-    ongoing = records.filter(status='ongoing').count()
-    completed = records.filter(status__in=['competent', 'not_yet_competent']).count()
-    competent = records.filter(status='competent').count()
-    nyc = records.filter(status='not_yet_competent').count()
-    for_compliance = records.filter(status='for_compliance').count()
-    applicants = Applicant.objects.all()
-    upcoming = AssessmentSchedule.objects.select_related('qualification', 'assessor').order_by('assessment_date', 'start_time')[:6]
-    recent = records.order_by('-updated_at')[:10]
-    status_breakdown = [
-        {'label': 'Scheduled', 'status': 'scheduled', 'count': scheduled, 'class': 'is-scheduled'},
-        {'label': 'Ongoing', 'status': 'ongoing', 'count': ongoing, 'class': 'is-ongoing'},
-        {'label': 'For Compliance', 'status': 'for_compliance', 'count': for_compliance, 'class': 'is-compliance'},
-        {'label': 'Competent', 'status': 'competent', 'count': competent, 'class': 'is-completed'},
-        {'label': 'Not Yet Competent', 'status': 'not_yet_competent', 'count': nyc, 'class': 'is-danger'},
+def _assessment_process_steps():
+    # IMPORTANT: The instructional video currently covers only Processes 1-4.
+    return [
+        {'number': 'Step 1', 'title': "Application and Encoding of Candidate's Profile", 'description': "Confirm the qualification, submit requirements, and have the candidate's profile encoded for assessment scheduling."},
+        {'number': 'Step 2', 'title': 'Organization and Preparation for Competency Assessment', 'description': "Assessment documents, schedules, and resources are organized to prepare candidates and assessors."},
+        {'number': 'Step 3', 'title': 'Preparation of Accredited Assessment Center for Competency Assessment', 'description': "The accredited assessment center, tools, equipment, and venue are checked and prepared before assessment."},
+        {'number': 'Step 4', 'title': 'Conduct of Competency Assessment', 'description': "Qualified assessors administer the competency assessment using approved tools and established standards."},
     ]
-    for item in status_breakdown:
-        item['pct'] = int((item['count'] / total) * 100) if total else 0
+
+
+def dashboard(request):
+    provinces = sorted({c.get('province','') for c in ASSESSMENT_CENTERS if c.get('province')})
     context = {
         'page': 'dashboard',
-        'total': total,
-        'scheduled': scheduled,
-        'ongoing': ongoing,
-        'completed': completed,
-        'competent': competent,
-        'nyc': nyc,
-        'for_compliance': for_compliance,
-        'upcoming': upcoming,
-        'recent': recent,
-        'status_breakdown': status_breakdown,
-        'total_applicants': applicants.count(),
-        'new_applicants': applicants.filter(application_type='new').count(),
-        'reassessment_applicants': applicants.filter(application_type='reassessment').count(),
-        'requirements_complete': applicants.filter(requirements_complete=True).count(),
-        'certificates_recorded': records.exclude(certificate_no='').count(),
+        'assessment_centers': ASSESSMENT_CENTERS,
+        'assessment_fees': ASSESSMENT_FEES,
+        'assessment_provinces': provinces,
+        'process_video': {
+            'title': 'TESDA RTC CALABARZON – Assessment and Certification Process',
+            'src': 'core/videos/assessment-certification-process.mp4',
+            'note': 'This instructional video covers Steps 1 to 4 of the TESDA Assessment and Certification Process.',
+        },
+        'assessment_process_steps': _assessment_process_steps(),
     }
     return render(request, 'core/dashboard.html', context)
+
+
+def process_video(request):
+    context = {
+        'page': 'process_video',
+        'process_video': {
+            'title': 'TESDA RTC CALABARZON – Assessment and Certification Process',
+            'src': 'core/videos/assessment-certification-process.mp4',
+            'note': 'This instructional video covers Steps 1 to 4 of the TESDA Assessment and Certification Process.',
+        },
+        'assessment_process_steps': _assessment_process_steps(),
+    }
+    return render(request, 'core/process_video.html', context)
 
 
 def qualifications_list(request):
@@ -221,3 +223,49 @@ def export_records_csv(request):
             r.remarks,
         ])
     return response
+
+
+def assessment_video(request):
+    # Serve the assessment process video with HTTP Range support for seeking.
+    video_path = settings.BASE_DIR / 'core' / 'static' / 'core' / 'videos' / 'assessment-certification-process.mp4'
+    if not video_path.exists():
+        raise Http404('Video not found')
+    size = video_path.stat().st_size
+    content_type = 'video/mp4'
+    range_header = request.META.get('HTTP_RANGE', '').strip()
+
+    if range_header:
+        m = re.match(r'bytes=(\d+)-(\d*)', range_header)
+        if m:
+            start = int(m.group(1))
+            if start >= size:
+                resp = HttpResponse(status=416)
+                resp['Content-Range'] = f'bytes */{size}'
+                return resp
+            if m.group(2):
+                end = int(m.group(2))
+            else:
+                # Cap open-ended ranges so browser issues follow-up range requests (keeps seeking responsive).
+                end = min(start + (2 * 1024 * 1024) - 1, size - 1)
+            end = min(end, size - 1)
+            if start > end:
+                resp = HttpResponse(status=416)
+                resp['Content-Range'] = f'bytes */{size}'
+                return resp
+            length = end - start + 1
+            with open(video_path, 'rb') as f:
+                f.seek(start)
+                data = f.read(length)
+            resp = HttpResponse(data, status=206, content_type=content_type)
+            resp['Content-Range'] = f'bytes {start}-{end}/{size}'
+            resp['Accept-Ranges'] = 'bytes'
+            resp['Content-Length'] = str(length)
+            resp['Content-Disposition'] = 'inline; filename="assessment-certification-process.mp4"'
+            return resp
+
+    # No Range: stream full file (browser can still seek via subsequent Range requests).
+    resp = FileResponse(open(video_path, 'rb'), content_type=content_type)
+    resp['Accept-Ranges'] = 'bytes'
+    resp['Content-Length'] = str(size)
+    resp['Content-Disposition'] = 'inline; filename="assessment-certification-process.mp4"'
+    return resp

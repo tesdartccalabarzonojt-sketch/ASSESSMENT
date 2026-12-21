@@ -1,0 +1,57 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block title %}Assessment Process Video{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <p class="eyebrow">TESDA RTC–CALABARZON</p>
+    <h1>Assessment Process Video</h1>
+    <p class="subtitle page-lead">Watch the official instructional video for the TESDA RTC CALABARZON Assessment and Certification Process. This video covers Steps 1 to 4.</p>
+  </div>
+</header>
+
+<section class="video-layout">
+  <article class="panel video-panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Instructional video</p>
+        <h2>{{ process_video.title }}</h2>
+      </div>
+    </div>
+    <div class="video-frame">
+      <div class="video-frame__media">
+        <video class="process-video" controls preload="auto" playsinline>
+          <source src="{% url 'assessment_video' %}?v=2" type="video/mp4">
+          Your browser does not support the video tag. Please use a modern browser to watch this instructional video.
+        </video>
+      </div>
+    </div>
+    <div class="video-note" role="note">
+      <p class="video-note__title">About this video</p>
+      <p class="video-note__text">This instructional video covers Steps 1 to 4 of the TESDA Assessment and Certification Process.</p>
+    </div>
+  </article>
+
+  <article class="panel process-panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Assessment and certification</p>
+        <h2>Processes covered in the video</h2>
+        <p class="results-meta">{{ process_video.note }}</p>
+      </div>
+    </div>
+    <ol class="process-list">
+      {% for step in assessment_process_steps %}
+      <li class="process-step">
+        <span class="process-step__number">{{ forloop.counter }}</span>
+        <div class="process-step__body">
+          <p class="process-step__label">{{ step.number }}</p>
+          <h3 class="process-step__title">{{ step.title }}</h3>
+          <p class="process-step__text">{{ step.description }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </article>
+</section>
+{% endblock %}

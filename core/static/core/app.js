@@ -143,6 +143,83 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
+  // Reference filters + pagination (supports tables or card lists)
+  function bindReferenceFilter(config) {
+    const container = document.getElementById(config.containerId || config.tableId);
+    if (!container) return;
+    const isTable = container.tagName === 'TABLE';
+    const items = Array.from(container.querySelectorAll(config.itemSelector || (isTable ? 'tbody tr' : '[data-filter-item]')))
+      .filter(el => !el.querySelector('.empty-cell') && !el.classList.contains('empty-card'));
+    const search = config.searchId ? document.getElementById(config.searchId) : null;
+    const province = config.provinceId ? document.getElementById(config.provinceId) : null;
+    const count = config.countId ? document.getElementById(config.countId) : null;
+    const pageInfo = config.pageInfoId ? document.getElementById(config.pageInfoId) : null;
+    const prevBtn = config.prevId ? document.getElementById(config.prevId) : null;
+    const nextBtn = config.nextId ? document.getElementById(config.nextId) : null;
+    const pageSize = config.pageSize || 10;
+    let currentPage = 1;
+
+    function getMatched() {
+      const q = ((search && search.value) || '').trim().toLowerCase();
+      const prov = ((province && province.value) || '').trim().toLowerCase();
+      return items.filter(function (el) {
+        const hay = (el.dataset.search || el.textContent || '').toLowerCase();
+        const rowProv = (el.dataset.province || '').toLowerCase();
+        return (!q || hay.includes(q)) && (!prov || rowProv === prov);
+      });
+    }
+
+    function render() {
+      const matched = getMatched();
+      const totalPages = Math.max(1, Math.ceil(matched.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+      const start = (currentPage - 1) * pageSize;
+      const end = start + pageSize;
+
+      items.forEach(function (el) { el.style.display = 'none'; });
+      matched.slice(start, end).forEach(function (el) { el.style.display = ''; });
+
+      let noRow = container.querySelector('.no-results-row');
+      if (matched.length === 0 && items.length) {
+        if (!noRow) {
+          if (isTable) {
+            noRow = document.createElement('tr');
+            noRow.className = 'no-results-row';
+            const td = document.createElement('td');
+            td.colSpan = 99;
+            td.className = 'empty-cell';
+            td.textContent = 'No matches found for the current filter.';
+            noRow.appendChild(td);
+            container.querySelector('tbody').appendChild(noRow);
+          } else {
+            noRow = document.createElement('div');
+            noRow.className = 'no-results-row empty-card';
+            noRow.textContent = 'No matches found for the current filter.';
+            container.appendChild(noRow);
+          }
+        }
+        noRow.style.display = '';
+      } else if (noRow) {
+        noRow.style.display = 'none';
+      }
+
+      if (count) count.textContent = String(matched.length);
+      if (pageInfo) pageInfo.textContent = 'Page ' + (matched.length ? currentPage : 1) + ' of ' + totalPages;
+      if (prevBtn) prevBtn.disabled = currentPage <= 1 || matched.length === 0;
+      if (nextBtn) nextBtn.disabled = currentPage >= totalPages || matched.length === 0;
+    }
+
+    function resetAndRender() { currentPage = 1; render(); }
+    if (search) search.addEventListener('input', resetAndRender);
+    if (province) province.addEventListener('change', resetAndRender);
+    if (prevBtn) prevBtn.addEventListener('click', function () { currentPage -= 1; render(); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { currentPage += 1; render(); });
+    render();
+  }
+  bindReferenceFilter({ containerId: 'centersList', itemSelector: '.center-card', searchId: 'centerSearch', provinceId: 'centerProvince', countId: 'centerCount', pageInfoId: 'centersPageInfo', prevId: 'centersPrev', nextId: 'centersNext', pageSize: 12 });
+  bindReferenceFilter({ containerId: 'feesList', itemSelector: '.fee-card', searchId: 'feeSearch', countId: 'feeCount', pageInfoId: 'feesPageInfo', prevId: 'feesPrev', nextId: 'feesNext', pageSize: 18 });
+
   // Page-wide flashlight (everywhere cursor goes)
   document.addEventListener('pointermove', function (e) {
     document.body.style.setProperty('--px', e.clientX + 'px');

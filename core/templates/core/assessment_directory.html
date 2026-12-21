@@ -1,0 +1,182 @@
+<section class="directory-section promo-directory" id="assessment-centers" aria-label="Assessment center directory">
+  <div class="directory-section__intro directory-section__intro--row">
+    <div>
+      <p class="eyebrow">Find Your Assessment Center</p>
+      <h2 class="directory-section__title">Accredited Assessment Centers</h2>
+      <p class="directory-section__lead">Find the right place to get assessed. Browse accredited TESDA assessment centers, see the qualifications they offer, and connect with the center near you.</p>
+    </div>
+    <div class="section-cta-note">
+      <span class="section-cta-note__icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 0 1 18 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+      </span>
+      <div>
+        <p class="section-cta-note__title">Choose a center near you</p>
+        <p class="section-cta-note__text">Search by qualification, center name, sector, or province.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel directory-panel">
+    <div class="panel-head directory-head">
+      <div>
+        <p class="eyebrow">Center Directory</p>
+        <h3 class="panel-title">Explore Accredited Centers</h3>
+        <p class="results-meta">Browse qualifications, accreditation details, and contact information.</p>
+      </div>
+      <div class="directory-controls">
+        <label class="search-field directory-search">
+          <span class="search-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.65" y2="16.65"></line></svg></span>
+          <input type="search" id="centerSearch" class="control" placeholder="Search center, qualification, sector...">
+        </label>
+        <select id="centerProvince" class="control directory-select">
+          <option value="">All provinces</option>
+          {% for province in assessment_provinces %}
+          <option value="{{ province }}">{{ province }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="directory-meta">
+      <div class="directory-meta__left">
+        <span class="results-meta">Showing <strong id="centerCount">{{ assessment_centers|length }}</strong> of {{ assessment_centers|length }} entries</span>
+        <span class="source-note">Accredited center reference</span>
+      </div>
+      <div class="directory-meta__pager">
+        <span class="pagination-info" id="centersPageInfo">Page 1 of 1</span>
+        <div class="pagination-controls">
+          <button type="button" class="btn btn-ghost btn-sm pagination-btn" id="centersPrev" aria-label="Previous page">Previous</button>
+          <button type="button" class="btn btn-ghost btn-sm pagination-btn" id="centersNext" aria-label="Next page">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-list center-card-list" id="centersList">
+      {% for c in assessment_centers %}
+      <article class="center-card" data-filter-item data-province="{{ c.province }}" data-search="{{ c.province }} {{ c.center }} {{ c.address }} {{ c.sector }} {{ c.qualification }} {{ c.accreditation }} {{ c.manager }} {{ c.phone }}">
+        <div class="center-card__top">
+          <span class="center-card__badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 0 1 18 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            {{ c.province }}
+          </span>
+          <span class="center-card__sector">{{ c.sector }}</span>
+        </div>
+
+        <h4 class="center-card__name">{{ c.center }}</h4>
+        <p class="center-card__address">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 0 1 18 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          <span>{% if c.address %}{{ c.address }}{% else %}{{ c.region }}{% endif %}</span>
+        </p>
+
+        <div class="center-card__qualification">
+          <p class="center-card__label">Qualification Offered</p>
+          <p class="center-card__qual-name">{{ c.qualification }}</p>
+        </div>
+
+        <div class="center-card__details">
+          <div class="center-card__detail">
+            <p class="center-card__label">Accreditation No.</p>
+            <p class="center-card__value mono">{{ c.accreditation }}</p>
+          </div>
+          <div class="center-card__detail">
+            <p class="center-card__label">Valid Until</p>
+            <p class="center-card__value">{{ c.valid_until }}</p>
+          </div>
+          <div class="center-card__detail">
+            <p class="center-card__label">Contact</p>
+            <p class="center-card__value">{% if c.phone %}{{ c.phone }}{% else %}Contact center for details{% endif %}</p>
+            {% if c.manager %}<p class="center-card__sub">{{ c.manager }}</p>{% endif %}
+          </div>
+        </div>
+      </article>
+      {% empty %}
+      <div class="empty-card empty-card--promo">
+        <div class="empty-card__icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 21h18"></path><path d="M5 21V7l8-4 6 3v15"></path><path d="M9 21v-6h6v6"></path></svg></div>
+        <p class="empty-card__title">Assessment center listings coming soon</p>
+        <p class="empty-card__text">Accredited assessment center details will appear here once available.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="directory-section promo-directory" id="assessment-fees" aria-label="Assessment fees">
+  <div class="directory-section__intro directory-section__intro--row">
+    <div>
+      <p class="eyebrow">Fees &amp; Schedule</p>
+      <h2 class="directory-section__title">Assessment Fees</h2>
+      <p class="directory-section__lead">Know the cost before you apply. Browse assessment fees by qualification, including assessment hours and the number of candidates per batch.</p>
+    </div>
+    <div class="section-cta-note section-cta-note--green">
+      <span class="section-cta-note__icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+      </span>
+      <div>
+        <p class="section-cta-note__title">Transparent &amp; easy to check</p>
+        <p class="section-cta-note__text">Search a qualification to see its fee and schedule details.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel directory-panel">
+    <div class="panel-head directory-head">
+      <div>
+        <p class="eyebrow">Fee Guide</p>
+        <h3 class="panel-title">Find Your Qualification Fee</h3>
+        <p class="results-meta">Fee, duration, and batch capacity per qualification.</p>
+      </div>
+      <div class="directory-controls">
+        <label class="search-field directory-search">
+          <span class="search-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.65" y2="16.65"></line></svg></span>
+          <input type="search" id="feeSearch" class="control" placeholder="Search qualification...">
+        </label>
+      </div>
+    </div>
+    <div class="directory-meta">
+      <div class="directory-meta__left">
+        <span class="results-meta">Showing <strong id="feeCount">{{ assessment_fees|length }}</strong> of {{ assessment_fees|length }} qualifications</span>
+        <span class="source-note">Assessment fee reference</span>
+      </div>
+      <div class="directory-meta__pager">
+        <span class="pagination-info" id="feesPageInfo">Page 1 of 1</span>
+        <div class="pagination-controls">
+          <button type="button" class="btn btn-ghost btn-sm pagination-btn" id="feesPrev" aria-label="Previous page">Previous</button>
+          <button type="button" class="btn btn-ghost btn-sm pagination-btn" id="feesNext" aria-label="Next page">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-list fee-card-list" id="feesList">
+      {% for f in assessment_fees %}
+      <article class="fee-card" data-filter-item data-search="{{ f.qualification }}">
+        <div class="fee-card__main">
+          <p class="fee-card__eyebrow">Qualification</p>
+          <h4 class="fee-card__name">{{ f.qualification }}</h4>
+          <div class="fee-card__meta">
+            <span class="fee-chip">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              {{ f.hours }} hr{% if f.hours != 1 %}s{% endif %}
+            </span>
+            <span class="fee-chip">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+              {{ f.candidates }} candidates / batch
+            </span>
+          </div>
+        </div>
+        <div class="fee-card__price">
+          <span class="fee-card__price-label">Assessment Fee</span>
+          <div class="fee-card__price-value">
+            <span class="fee-card__currency">₱</span>
+            <span class="fee-card__amount">{{ f.fee|floatformat:2 }}</span>
+          </div>
+        </div>
+      </article>
+      {% empty %}
+      <div class="empty-card empty-card--promo">
+        <div class="empty-card__icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 1v22"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></div>
+        <p class="empty-card__title">Assessment fee guide coming soon</p>
+        <p class="empty-card__text">Official assessment fees will appear here once available.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
